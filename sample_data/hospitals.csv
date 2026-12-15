@@ -1,0 +1,3 @@
+hospital_id,name,ccn,state,hospital_type
+SAMPLE-A,Sample Valley Hospital (fictional),FAKE01,WA,Critical Access Hospital
+SAMPLE-B,Sample Ridge Hospital (fictional),FAKE02,WA,Critical Access Hospital

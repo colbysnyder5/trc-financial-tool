@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Database files and outputs: never commit these.
+data/*
+!data/.gitkeep
+outputs/*
+!outputs/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# Real source files should never be committed. Keep them outside the repo
+# or in data/. Only the fictional files in sample_data/ are tracked.
+*.zip
+
+# Secrets
+.env
+.env.*
+*.key
+.streamlit/secrets.toml
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
