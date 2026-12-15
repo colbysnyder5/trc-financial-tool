@@ -1,0 +1,11 @@
+[server]
+# Only reachable from this computer, not from the network.
+address = "127.0.0.1"
+headless = false
+
+[browser]
+# Do not send usage statistics to Streamlit.
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

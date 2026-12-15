@@ -1,0 +1,16 @@
+worksheet_code,line_code,column_code,label
+S-3,00100,00200,Licensed beds
+S-3,00100,00800,Inpatient days
+S-3,01400,01500,Outpatient visits
+A,00500,00700,Administrative and general
+A,01100,00700,Dietary
+A,01300,00700,Nursing administration
+A,03000,00700,Adults and pediatrics (inpatient)
+A,05400,00700,Radiology
+A,06000,00700,Laboratory
+A,09100,00700,Emergency
+A,08800,00700,Rural health clinic
+G-3,00100,00100,Total patient revenue
+G-3,00200,00100,Contractual allowances and discounts
+G-3,00300,00100,Net patient revenue
+G-3,00400,00100,Total operating expenses
