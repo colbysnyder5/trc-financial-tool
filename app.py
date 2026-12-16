@@ -17,7 +17,8 @@ db = Database()
 ensure_sample_data(db)
 
 st.sidebar.title("Rural Financial Simulator")
-hospitals = db.list_hospitals()
+# Real (imported) hospitals first, then the fictional samples.
+hospitals = db.list_hospitals().sort_values(["is_sample", "name"])
 labels = dict(zip(hospitals["hospital_id"], hospitals["name"]))
 hospital_id = st.sidebar.selectbox(
     "Hospital",
@@ -26,7 +27,10 @@ hospital_id = st.sidebar.selectbox(
     key="hospital_id",
 )
 page = st.sidebar.radio("Navigation", list(pages.PAGES), key="page")
-st.sidebar.caption("Prototype. Fictional sample data only.")
+st.sidebar.caption(
+    "Prototype. Public CMS cost report data and fictional samples only. "
+    "No patient or nonpublic data."
+)
 
 st.title("Rural Hospital Financial Simulator")
 pages.PAGES[page](db, hospital_id)

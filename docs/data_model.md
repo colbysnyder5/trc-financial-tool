@@ -10,6 +10,16 @@ or the path in the `TRC_DB_PATH` environment variable). The schema is in
 | `cost_report_headers` | cost report (hospital + fiscal year + version) | `hospital_id, report_id` |
 | `cost_report_cells` | cost report cell (worksheet, line, column) | `hospital_id, report_id, worksheet_code, line_code, column_code` |
 | `import_log` | file load | `import_id` (plus `hospital_id`) |
+| `cost_report_dictionary` | named figure (e.g. net patient revenue) | `item_id` (not hospital data; shared) |
+
+Cost report cells imported from CMS keep the raw HCRIS codes:
+`worksheet_code` is the 7-character `WKSHT_CD` (for example `G300000` for
+Worksheet G-3), and `line_code` / `column_code` are the 5-character
+`LINE_NUM` / `CLMN_NUM` (`00300` is line 3; `00201` is line 2.01). Text
+cells such as Worksheet A cost center names (column `00000`) are stored
+in `value_text`. `report_id` is `HCRIS-<RPT_REC_NUM>`, with `-v2`, `-v3`
+added if CMS re-releases the same report. HCRIS leaves out cells whose
+value is zero, so a missing cell means zero or blank.
 
 ## Rules
 
