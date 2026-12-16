@@ -5,8 +5,10 @@ Run from the project folder:
     python -m ingestion.load_sample_data            # load into data/simulator.duckdb
     python -m ingestion.load_sample_data --reset    # delete and rebuild first
 
-All sample data is fictional. It is not Mason Health data and the
-worksheet/line/column codes are illustrative, not verified CMS coordinates.
+All sample data is fictional. It is not Mason Health data. Since Stage 1
+it uses the same HCRIS worksheet/line/column codes as real cost reports
+(for example G300000 line 00300 column 00100 for net patient revenue), so
+the sample hospitals display through the same screens as real ones.
 """
 
 from __future__ import annotations
@@ -60,11 +62,29 @@ def load_sample_data(db: Database) -> dict[str, int]:
     return loaded
 
 
+def _sample_is_outdated(db: Database, hospital_ids: list[str]) -> bool:
+    """Stage 0 samples used short codes like 'G-3'; Stage 1 uses 'G300000'."""
+    for hospital_id in hospital_ids:
+        codes = db.get_cells(hospital_id)["worksheet_code"]
+        if (codes.str.len() != 7).any():
+            return True
+    return False
+
+
 def ensure_sample_data(db: Database) -> None:
-    """Create and fill the database on first run if it is empty."""
+    """Load the sample hospitals if missing, or refresh them if outdated.
+
+    Only the fictional sample hospitals are ever replaced here. Imported
+    hospitals (such as Mason Health) are never touched.
+    """
     db.initialize()
-    if db.list_hospitals().empty:
-        load_sample_data(db)
+    hospitals = db.list_hospitals()
+    samples = hospitals.loc[hospitals["is_sample"], "hospital_id"].tolist()
+    if samples and not _sample_is_outdated(db, samples):
+        return
+    for hospital_id in samples:
+        db.delete_hospital_data(hospital_id)
+    load_sample_data(db)
 
 
 def main() -> None:

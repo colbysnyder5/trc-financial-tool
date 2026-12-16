@@ -19,6 +19,7 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "simulator.duckdb"
+DICTIONARY_PATH = PROJECT_ROOT / "config" / "cost_report_dictionary.csv"
 
 
 def default_db_path() -> Path:
@@ -58,9 +59,17 @@ class Database:
             con.close()
 
     def initialize(self) -> None:
-        """Create the tables if they do not exist yet."""
+        """Create (or upgrade) the tables and refresh the cost report dictionary."""
         with self.connect() as con:
             con.execute(SCHEMA_PATH.read_text())
+            if DICTIONARY_PATH.exists():
+                dictionary = pd.read_csv(DICTIONARY_PATH, dtype=str, keep_default_na=False)
+                con.register("incoming_dictionary", dictionary)
+                con.execute("DELETE FROM cost_report_dictionary")
+                con.execute(
+                    "INSERT INTO cost_report_dictionary BY NAME "
+                    "SELECT * FROM incoming_dictionary"
+                )
 
     def exists(self) -> bool:
         return self.path.exists()
@@ -111,6 +120,27 @@ class Database:
                 "FROM hospitals ORDER BY name"
             ).df()
 
+    def find_hospital_by_ccn(self, ccn: str) -> str | None:
+        """The hospital_id registered for a CMS Certification Number, if any."""
+        with self.connect() as con:
+            row = con.execute(
+                "SELECT hospital_id FROM hospitals WHERE ccn = ? ORDER BY hospital_id",
+                [str(ccn)],
+            ).fetchone()
+        return None if row is None else row[0]
+
+    def delete_hospital_data(self, hospital_id: str) -> None:
+        """Remove one hospital and everything stored for it.
+
+        Used to refresh the fictional sample hospitals. Only ever touches
+        the hospital_id it is given.
+        """
+        _require_id(hospital_id)
+        with self.connect() as con:
+            for table in ["cost_report_cells", "import_log", "cost_report_headers",
+                          "hospitals"]:
+                con.execute(f"DELETE FROM {table} WHERE hospital_id = ?", [hospital_id])
+
     def get_hospital(self, hospital_id: str) -> dict | None:
         _require_id(hospital_id)
         with self.connect() as con:
@@ -131,24 +161,42 @@ class Database:
         status: str,
         source: str,
         version: int = 1,
+        ccn: str | None = None,
+        status_code: str | None = None,
+        processed_date: date | str | None = None,
+        npr_date: date | str | None = None,
+        source_file: str | None = None,
     ) -> None:
         _require_id(hospital_id)
         with self.connect() as con:
             con.execute(
                 "INSERT INTO cost_report_headers "
                 "(hospital_id, report_id, fiscal_year_begin, fiscal_year_end, "
-                " status, version, source) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                " status, version, source, ccn, status_code, processed_date, "
+                " npr_date, source_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [hospital_id, report_id, fiscal_year_begin, fiscal_year_end,
-                 status, version, source],
+                 status, version, source, ccn, status_code, processed_date,
+                 npr_date, source_file],
             )
+
+    def get_cost_report(self, hospital_id: str, report_id: str) -> dict | None:
+        _require_id(hospital_id)
+        with self.connect() as con:
+            df = con.execute(
+                "SELECT * FROM cost_report_headers "
+                "WHERE hospital_id = ? AND report_id = ?",
+                [hospital_id, report_id],
+            ).df()
+        return None if df.empty else df.iloc[0].to_dict()
 
     def list_cost_reports(self, hospital_id: str) -> pd.DataFrame:
         _require_id(hospital_id)
         with self.connect() as con:
             return con.execute(
                 "SELECT report_id, fiscal_year_begin, fiscal_year_end, status, "
-                "version, source FROM cost_report_headers "
-                "WHERE hospital_id = ? ORDER BY fiscal_year_end DESC",
+                "version, source, ccn, status_code, processed_date, npr_date, "
+                "source_file FROM cost_report_headers "
+                "WHERE hospital_id = ? ORDER BY fiscal_year_end DESC, version DESC",
                 [hospital_id],
             ).df()
 
@@ -200,6 +248,15 @@ class Database:
         sql += " ORDER BY report_id, worksheet_code, line_code, column_code"
         with self.connect() as con:
             return con.execute(sql, params).df()
+
+    # ------------------------------------------------------------------
+    # Cost report dictionary (shared by all hospitals, not hospital data)
+    # ------------------------------------------------------------------
+    def get_dictionary(self) -> pd.DataFrame:
+        with self.connect() as con:
+            return con.execute(
+                "SELECT * FROM cost_report_dictionary ORDER BY rowid"
+            ).df()
 
     # ------------------------------------------------------------------
     # Import log

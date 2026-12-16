@@ -2,6 +2,8 @@
 # Only reachable from this computer, not from the network.
 address = "127.0.0.1"
 headless = false
+# HCRIS ZIP files are about 100 MB, so allow larger uploads (in MB).
+maxUploadSize = 1000
 
 [browser]
 # Do not send usage statistics to Streamlit.

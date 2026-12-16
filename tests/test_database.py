@@ -58,7 +58,7 @@ def test_cells_need_a_matching_cost_report(empty_db):
 
 
 def test_identifiers_keep_leading_zeros(sample_db):
-    cells = sample_db.get_cells("SAMPLE-A", worksheet_code="A")
+    cells = sample_db.get_cells("SAMPLE-A", worksheet_code="A000000")
     assert cells["line_code"].str.startswith("0").all()
     assert cells["column_code"].str.len().eq(5).all()
 

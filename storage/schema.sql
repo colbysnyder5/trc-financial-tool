@@ -57,3 +57,32 @@ CREATE TABLE IF NOT EXISTS import_log (
     message      TEXT,
     imported_at  TIMESTAMP NOT NULL DEFAULT current_timestamp
 );
+
+-- ---------------------------------------------------------------------
+-- Stage 1 additions. Written so they also upgrade a Stage 0 database
+-- in place (ADD COLUMN IF NOT EXISTS), without losing anything.
+-- ---------------------------------------------------------------------
+
+-- Extra facts about where a cost report came from (CMS HCRIS fields).
+ALTER TABLE cost_report_headers ADD COLUMN IF NOT EXISTS ccn TEXT;
+ALTER TABLE cost_report_headers ADD COLUMN IF NOT EXISTS status_code TEXT;     -- HCRIS RPT_STUS_CD
+ALTER TABLE cost_report_headers ADD COLUMN IF NOT EXISTS processed_date DATE;  -- HCRIS PROC_DT
+ALTER TABLE cost_report_headers ADD COLUMN IF NOT EXISTS npr_date DATE;        -- HCRIS NPR_DT
+ALTER TABLE cost_report_headers ADD COLUMN IF NOT EXISTS source_file TEXT;
+
+-- What a worksheet / line / column means. Not hospital data, so no
+-- hospital_id: the same dictionary applies to every hospital. Refreshed
+-- from config/cost_report_dictionary.csv every time the app starts.
+CREATE TABLE IF NOT EXISTS cost_report_dictionary (
+    item_id          TEXT PRIMARY KEY,  -- internal variable name, e.g. net_patient_revenue
+    label            TEXT NOT NULL,
+    category         TEXT NOT NULL,
+    worksheet_code   TEXT NOT NULL,     -- HCRIS WKSHT_CD, e.g. G300000
+    worksheet_label  TEXT NOT NULL,     -- as printed on the form, e.g. G-3
+    line_code        TEXT NOT NULL,
+    column_code      TEXT NOT NULL,
+    data_type        TEXT NOT NULL,     -- currency, count, ratio, text
+    description      TEXT,
+    source_reference TEXT NOT NULL,     -- where the coordinate came from
+    verification     TEXT NOT NULL      -- how far it has been checked
+);

@@ -1,0 +1,14 @@
+worksheet_code,worksheet_label,title
+S200001,S-2 Part I,Hospital and health care complex identification data
+S300001,S-3 Part I,"Hospital statistical data (beds, days, discharges, FTEs)"
+S300002,S-3 Part II,Hospital wage index information
+S100000,S-10,Hospital uncompensated and indigent care data
+A000000,A,Reclassification and adjustment of trial balance of expenses
+B000001,B Part I,Cost allocation: general service costs
+C000001,C Part I,Computation of ratio of cost to charges
+D10A181,D-1 (Medicare),Computation of inpatient operating cost (Title XVIII hospital)
+E00A18B,E Part B,Medical and other health services (Medicare Part B)
+E30A185,E-3 Part V,Medicare Part A services: cost reimbursement (CAH)
+G000000,G,Balance sheet
+G200000,G-2,Statement of patient revenues and operating expenses
+G300000,G-3,Statement of revenues and expenses
