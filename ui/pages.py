@@ -87,15 +87,25 @@ def dashboard(db: Database, hospital_id: str) -> None:
     src = lambda item: cr.figure_source(figures, item)  # noqa: E731
 
     revenue, expenses = f("net_patient_revenue"), f("operating_expenses")
+    other_income, net_income = f("other_income_total"), f("net_income")
     margin = None if not revenue or expenses is None else (revenue - expenses) / revenue
-    c1, c2, c3, c4 = st.columns(4)
+    total_revenue = None if revenue is None else revenue + (other_income or 0.0)
+    total_margin = (None if not total_revenue or net_income is None
+                    else net_income / total_revenue)
+    c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Net patient revenue", _money(revenue), help=src("net_patient_revenue"))
     c2.metric("Operating expenses", _money(expenses), help=src("operating_expenses"))
-    c3.metric("Operating margin", "n/a" if margin is None else f"{margin:.1%}",
+    c3.metric("Patient service margin", "n/a" if margin is None else f"{margin:.1%}",
               help="Calculated: (net patient revenue - operating expenses) / net "
                    f"patient revenue, from {src('net_patient_revenue')} and "
-                   f"{src('operating_expenses')}")
-    c4.metric("Net income", _money(f("net_income")), help=src("net_income"))
+                   f"{src('operating_expenses')}. Leaves out other income such as "
+                   "tax levies, grants and 340B, which the cost report records "
+                   "separately.")
+    c4.metric("Net income", _money(net_income), help=src("net_income"))
+    c5.metric("Total margin", "n/a" if total_margin is None else f"{total_margin:.1%}",
+              help="Calculated: net income / (net patient revenue + total other "
+                   f"income), from {src('net_income')}, {src('net_patient_revenue')} "
+                   f"and {src('other_income_total')}.")
 
     days, medicare_days = f("inpatient_days_total"), f("inpatient_days_medicare")
     share = None if not days or medicare_days is None else medicare_days / days
